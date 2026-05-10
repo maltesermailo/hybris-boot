@@ -33,6 +33,9 @@ HYBRIS_B_ALWAYSDEBUG :=
 HYBRIS_R_DEFAULT_OS := sailfishos
 HYBRIS_R_ALWAYSDEBUG := 1
 
+PROVIDE_POWER_PROFILE := 1
+PROFILES = device/google/pantah/panther/overlay/frameworks/base/core/res/res/xml/power_profile.xml
+
 ## All manual "config" should be done above this line
 
 # Force deferred assignment
@@ -45,6 +48,7 @@ HYBRIS_FIXUP_MOUNTS := $(shell ls -1 $(LOCAL_PATH)/../fixup-mountpoints $(LOCAL_
 # TARGET_VENDOR := $(shell echo $(PRODUCT_MANUFACTURER) | tr '[:upper:]' '[:lower:]')
 # but Cyanogenmod seems to use device/*/$(TARGET_DEVICE) in config.mk so we will too.
 HYBRIS_FSTABS := $(shell find device/*/$(TARGET_DEVICE) -name *fstab* | grep -v goldfish)
+HYBRIS_FSTABS := $(shell find device/google/gs201 -name *fstab* | grep -v goldfish)
 # If fstab files were not found from primary device repo then they might be in
 # some other device repo so try to search for them first in device/PRODUCT_MANUFACTURER. 
 # In many cases PRODUCT_MANUFACTURER is the short vendor name used in folder names.
@@ -415,29 +419,29 @@ HYBRIS_TARGETS := $(HYBRIS_COMMON_TARGETS)
 endif
 
 ifeq ($(shell test $(ANDROID_VERSION_MAJOR) -ge 7 && echo true),true)
-PROVIDE_POWER_PROFILE := 0
+#PROVIDE_POWER_PROFILE := 0
 
-PROFILES=$(shell find device/*/$(TARGET_DEVICE) -name power_profile.xml | wc -l)
+#PROFILES=$(shell find device/*/$(TARGET_DEVICE) -name power_profile.xml | wc -l)
 ifeq ($(PROFILES),1)
-POWER_PROFILE := $(shell find device/*/$(TARGET_DEVICE) -name power_profile.xml)
-PROVIDE_POWER_PROFILE := 1
+#POWER_PROFILE := $(shell find device/*/$(TARGET_DEVICE) -name power_profile.xml)
+#PROVIDE_POWER_PROFILE := 1
 else
 
-PROFILES=$(shell find device/$(TARGET_VENDOR) -name power_profile.xml | wc -l)
+#PROFILES=$(shell find device/$(TARGET_VENDOR) -name power_profile.xml | wc -l)
 ifeq ($(PROFILES),1)
-POWER_PROFILE := $(shell find device/$(TARGET_VENDOR) -name power_profile.xml)
-PROVIDE_POWER_PROFILE := 1
+#POWER_PROFILE := $(shell find device/$(TARGET_VENDOR) -name power_profile.xml)
+#PROVIDE_POWER_PROFILE := 1
 else
 
-PROFILES=$(shell find $(DEVICE_PACKAGE_OVERLAYS) -name power_profile.xml | wc -l)
+#PROFILES=$(shell find $(DEVICE_PACKAGE_OVERLAYS) -name power_profile.xml | wc -l)
 ifeq ($(PROFILES),1)
-POWER_PROFILE := $(shell find $(DEVICE_PACKAGE_OVERLAYS) -name power_profile.xml)
-PROVIDE_POWER_PROFILE := 1
+#POWER_PROFILE := $(shell find $(DEVICE_PACKAGE_OVERLAYS) -name power_profile.xml)
+#PROVIDE_POWER_PROFILE := 1
 endif
 ifeq ($(PROFILES),0)
 $(warning Missing power_profile.xml file)
 else
-$(error Multiple power_profile.xml files)
+#$(error Multiple power_profile.xml files)
 endif
 
 endif
