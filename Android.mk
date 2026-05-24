@@ -364,7 +364,7 @@ endif
 
 HYBRIS_INIT_TARGETS += $(filter ueventd% fstab.%,$(PRODUCT_PACKAGES))
 
-HYBRIS_COMMON_TARGETS := bootimage hybris-updater-unpack hybris-recovery hybris-boot servicemanager logcat updater adb adbd linker libc libEGL libGLESv1_CM libGLESv2 $(HYBRIS_INIT_TARGETS)
+HYBRIS_COMMON_TARGETS := bootimage hybris-updater-unpack servicemanager logcat updater adb adbd linker libc libEGL libGLESv1_CM libGLESv2 init_load_kernel_modules $(HYBRIS_INIT_TARGETS)
 
 ifneq ($(HYBRIS_BOOT_PART),)
 HYBRIS_COMMON_TARGETS += hybris-updater-script

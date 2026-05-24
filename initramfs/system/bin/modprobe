@@ -1,0 +1,10 @@
+#!/sbin/busybox sh
+exec >>/UMH.log 2>&1
+echo "===== UMH call at $(/sbin/busybox date +%s 2>/dev/null) args=[$*] ====="
+echo "argv0=$0 pid=$$"
+set
+echo "--- modprobe -v $* ---"
+/sbin/busybox modprobe -v "$@"
+rc=$?
+echo "--- exit=$rc ---"
+exit $rc
