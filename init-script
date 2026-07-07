@@ -126,8 +126,8 @@ do_mount_devprocsys()
     mount -t sysfs sysfs /sys
     mount -t proc proc /proc
 
-    #mkdir /config
-    #mount -t configfs none /config
+    mkdir /config
+    mount -t configfs none /config
 }
 
 do_hotplug_scan()
@@ -159,35 +159,14 @@ load_kernel_modules() {
         return
     fi
 
-    modprobe hardlockup-watchdog
-    modprobe hardlockup-debug
-
-    max=500
-    counter=0
-    skip_list=" exynos-coresight-etm i2c-acpm "
-
     cat $CFG_FILE | while read line; do
         set -- $line
         # Skip commented entries
         [ "$1" = "#" ] && continue
-        #if (( counter > 25 )); then
-        #   continue
-        #fi
-        modname=$(basename "$1" .ko)
-        case " $skip_list " in
-            *" $modname "*) echo "SKIP: $modname" > /dev/kmsg; continue ;;
-        esac
-
-        #ln -s "/lib/modules/$(uname -r)/$1" "/lib/modules/$(uname -r)/"$(basename "$1")
 
         echo "Loading module $modname" > /dev/kmsg
         modprobe $(basename "$1" .ko)
         echo "Loaded module $modname" > /dev/kmsg
-        usleep 50000
-        counter=$((counter + 1))
-        if [ "$counter" -gt "$max" ]; then
-          reboot -f
-        fi
     done
 }
 
@@ -279,25 +258,11 @@ usb_setup_configfs() {
         done
     fi
     write /sys/class/udc/"$udc"/device/../mode peripheral
-    write /sys/class/udc/"$udc"/device/../usb_data_enabled 1
     echo "$udc" > $GADGET_DIR/g1/UDC
 }
 
 # This sets up the USB with whatever USB_FUNCTIONS are set to via android_usb
 usb_setup_android_usb() {
-    udc="$(get_opt androidboot.usbcontroller | head -1)"
-    if [ -z "$udc" ]; then
-        for udc_path in /sys/class/udc/* ; do
-            case "$udc_path" in
-                *dummy) true ;;
-                *) udc="${udc_path##*/}" ; break ;;
-            esac
-        done
-    fi
-
-    write /sys/class/udc/"$udc"/device/../mode peripheral
-    write /sys/class/udc/"$udc"/device/../usb_data_enabled 1
-
     G_USB_ISERIAL=$ANDROID_USB/iSerial
     write $ANDROID_USB/enable          0
     write $ANDROID_USB/functions       ""
@@ -352,10 +317,6 @@ run_debug_session() {
 	    sleep 60 # plenty long enough to check usb on host
 	    reboot -f
     fi
-
-    dmesg > /data/dmesg.log
-    cp /init.log /data/init.log
-    sync
 
     # Create /etc/udhcpd.conf file.
     echo "start 192.168.2.20" > /etc/udhcpd.conf
@@ -423,9 +384,10 @@ if [ "$DONE_SWITCH" = "no" ]; then
 
     do_mount_devprocsys
 
-    cat /UMH.log > /dev/kmsg 2>&1
-
     load_kernel_modules
+
+    echo "INIT: Loaded kernel modules" > /dev/kmsg
+    lsmod > /dev/kmsg
 
     do_hotplug_scan
 
@@ -438,11 +400,6 @@ if [ "$DONE_SWITCH" = "no" ]; then
     bootsplash
 
     mount_stowaways
-
-    dmesg > /target/data/dmesg.log
-    cp /diagnosis.log /target/data
-    cp /init.log /target/data
-    sync
 
     # No target debug unless we debug here too (for now)
 
@@ -474,12 +431,15 @@ if [ "$DONE_SWITCH" = "no" ]; then
     # Disable mdev hotplug now - let udev handle it in main boot
     echo "" > /proc/sys/kernel/hotplug
 
+    echo "About to run init" > /dev/kmsg
+
     if [ -f "/target/init-debug" ]; then
 	exec switch_root /target /init-debug &> /target/init-debug-stderrout
     else
 	# Prefer /sbin/preinit over /sbin/init
 	[ -x /target/sbin/preinit ] && INIT=/sbin/preinit || INIT=/sbin/init
 	if [ -x "/target$INIT" ]; then
+            echo "Running $INIT" > /dev/kmsg
 	    exec switch_root /target $INIT --log-level=debug --log-target=kmsg &> /target/init-stderrout
 	fi
     fi
